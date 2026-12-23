@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>月の浮かぶ海 — MV (WebGL / すんすん)</title>
+  <style>
+    :root {
+      --ink: #eaf6ff;
+      --muted: rgba(220, 240, 255, 0.62);
+      --line: rgba(160, 215, 255, 0.24);
+      --panel: rgba(2, 10, 20, 0.66);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: var(--ink);
+      font-family: "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "Times New Roman", serif;
+    }
+    #mv-canvas {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(100vw, 177.7778vh);
+      height: min(100vh, 56.25vw);
+      display: block;
+      background: #01040a;
+    }
+    #hud {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      transition: opacity 0.25s ease;
+      flex-wrap: wrap;
+    }
+    #hud.hidden { opacity: 0; pointer-events: none; }
+    #hud .pill {
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink);
+      white-space: nowrap;
+      background: rgba(8, 24, 42, 0.5);
+      font: inherit;
+      line-height: 1.4;
+    }
+    #hud button.pill, #hud select.pill { cursor: pointer; }
+    #hud button.pill:hover, #hud select.pill:hover { background: rgba(30, 80, 125, 0.65); }
+    #hud button.pill:disabled { opacity: 0.45; cursor: default; }
+    #hud button.rec { border-color: rgba(255, 150, 150, 0.5); color: #ffd6d6; }
+    #hud button.rec.recording { background: rgba(150, 25, 35, 0.8); border-color: rgba(255, 120, 120, 0.85); color: #fff; }
+    #hud select.pill { padding-right: 6px; }
+    #hud select.pill option { background: #06111e; color: #eaf6ff; }
+    #hud .bar {
+      position: relative;
+      flex: 1 1 140px;
+      min-width: 100px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(160, 215, 255, 0.16);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    #hud .bar > i {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, #7bd4ff, #f2fbff);
+      border-radius: inherit;
+    }
+    #hud .hint { opacity: 0.62; white-space: nowrap; }
+    body.clean #hud { display: none; }
+    @media (max-width: 980px) {
+      #hud .hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="mv-canvas"></canvas>
+  <div id="hud">
+    <button class="pill" id="hud-play" title="再生 / 一時停止 (Space)">⏸</button>
+    <span class="pill" id="hud-section">intro</span>
+    <span id="hud-time">0.00s / 0.00s</span>
+    <div class="bar" id="hud-bar"><i id="hud-progress"></i></div>
+    <span class="pill" id="hud-state">PLAYING</span>
+    <select class="pill" id="hud-res" title="出力解像度（録画ファイルの解像度）">
+      <option value="540">540p</option>
+      <option value="720">720p</option>
+      <option value="1080">1080p</option>
+      <option value="1440">1440p</option>
+      <option value="4k">4K</option>
+    </select>
+    <button class="pill rec" id="hud-rec" title="最初から最後まで録画して WebM を保存">● 録画</button>
+    <button class="pill" id="hud-audio-btn" title="音源ファイル（WAV / MP3 など）を読み込む">音源を選択</button>
+    <input id="audio-file" type="file" accept="audio/*" hidden />
+    <span class="pill" id="hud-audio">音源なし（内部クロック）</span>
+    <span class="hint">Space: 再生 · ←/→: 移動 · R: 最初から · H: HUD</span>
+  </div>
+  <!--APP_SCRIPT-->
+</body>
+</html>
