@@ -16,12 +16,23 @@ import {
   gbOverlay,
   logoOverlay,
   transitions,
+  thumbSequence,
+  mosaicOverlay,
+  novaCues,
   getSection,
 } from './timeline.js';
 import { OceanScene } from './scenes/ocean.js';
 import { DeepSeaScene } from './scenes/deepSea.js';
+import { BrightSeaScene } from './scenes/brightSea.js';
 import { OverlayRenderer, OverlayShader } from './overlay.js';
-import { FONT_CSS, GB_VIDEO_DATA_URL, LOGO_VIDEO_DATA_URL } from './generatedAssets.js';
+import {
+  FONT_CSS,
+  GB_VIDEO_DATA_URL,
+  LOGO_VIDEO_DATA_URL,
+  THUMB_ATLAS_DATA_URL,
+  THUMB_MOSAIC_DATA_URL,
+  THUMB_META,
+} from './generatedAssets.js';
 import { AudioEngine } from './audio.js';
 import { MvRecorder, downloadBlob } from './recorder.js';
 
@@ -109,16 +120,43 @@ renderer.setClearColor(0x01040a, 1);
 
 const ocean = new OceanScene();
 const deepSea = new DeepSeaScene();
+const brightSea = new BrightSeaScene({ novaCues });
 const aspect = 16 / 9;
 ocean.resize(aspect);
 deepSea.resize(aspect);
+brightSea.resize(aspect);
 
 function applySceneScale() {
   const pr = resH / 1080;
   ocean.setPixelRatio(pr);
   deepSea.setPixelRatio(pr);
+  brightSea.setPixelRatio(pr);
 }
 applySceneScale();
+
+// ---------------------------------------------------------------- thumbnail assets (atlas + logo mosaic)
+function startImageLoad(src) {
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = src;
+  return img;
+}
+function imageReady(img) {
+  return new Promise((resolve) => {
+    if (img.complete && img.naturalWidth > 0) {
+      resolve(img);
+      return;
+    }
+    img.addEventListener('load', () => resolve(img), { once: true });
+    img.addEventListener('error', () => resolve(null), { once: true });
+  });
+}
+const thumbAtlasImage = THUMB_ATLAS_DATA_URL ? startImageLoad(THUMB_ATLAS_DATA_URL) : null;
+const thumbMosaicImage = THUMB_MOSAIC_DATA_URL ? startImageLoad(THUMB_MOSAIC_DATA_URL) : null;
+const thumbsReady = Promise.all([
+  thumbAtlasImage ? imageReady(thumbAtlasImage) : Promise.resolve(null),
+  thumbMosaicImage ? imageReady(thumbMosaicImage) : Promise.resolve(null),
+]);
 
 // ---------------------------------------------------------------- composer
 const composer = new EffectComposer(renderer);
@@ -128,11 +166,16 @@ composer.setSize(resW, resH);
 const renderPass = new RenderPass(ocean.scene, ocean.camera);
 composer.addPass(renderPass);
 
+const bloomBase = {
+  strength: lowQuality ? 0.24 : 0.40,
+  radius: 0.68,
+  threshold: 0.84,
+};
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(resW, resH),
-  lowQuality ? 0.24 : 0.40,
-  0.68,
-  0.84
+  bloomBase.strength,
+  bloomBase.radius,
+  bloomBase.threshold
 );
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
@@ -333,6 +376,10 @@ const overlay = new OverlayRenderer({
   duration: DURATION,
   transitions,
   gbOverlay,
+  thumbAtlas: thumbAtlasImage && THUMB_META ? { image: thumbAtlasImage, meta: THUMB_META } : null,
+  mosaicImage: thumbMosaicImage,
+  thumbSequence,
+  mosaicOverlay,
 });
 overlay.resize(resW, resH);
 const overlayPass = new ShaderPass(OverlayShader);
@@ -700,7 +747,7 @@ function seekVideoAndWait(video, target) {
 
 async function seekAndWait(t) {
   setTime(t);
-  await Promise.all([gbReadyPromise, logoReadyPromise]);
+  await Promise.all([gbReadyPromise, logoReadyPromise, thumbsReady]);
   const waits = [];
   if (gbReady && gbActiveAt(t)) waits.push(seekVideoAndWait(gbVideo, gbTargetTime(t)));
   if (logoReady && logoActiveAt(t)) waits.push(seekVideoAndWait(logoVideo, logoTargetTime(t)));
@@ -717,7 +764,7 @@ async function startAutoRecording() {
   if (recorder.recording || stoppingRecording) return;
   pause();
   setTime(0);
-  await Promise.all([gbReadyPromise, logoReadyPromise]);
+  await Promise.all([gbReadyPromise, logoReadyPromise, thumbsReady]);
   await fontsReady;
   autoStopRecording = true;
   recorder.videoBitsPerSecond = bitrateForHeight(resH);
@@ -849,10 +896,17 @@ function renderFrame(now) {
   const t = currentTime;
   const section = getSection(t);
   const isDeep = section.scene === 'deepSea';
-  const activeScene = isDeep ? deepSea : ocean;
+  const isBright = section.scene === 'brightSea';
+  const activeScene = isDeep ? deepSea : isBright ? brightSea : ocean;
 
   if (isDeep) {
     deepSea.update(t, { sectionId: section.id, section, shadow: whaleShadow });
+  } else if (isBright) {
+    brightSea.update(t, {
+      sectionId: section.id,
+      section,
+      activeRipples: getActiveRipples(t),
+    });
   } else {
     ocean.update(t, {
       sectionId: section.id,
@@ -864,6 +918,19 @@ function renderFrame(now) {
 
   renderPass.scene = activeScene.scene;
   renderPass.camera = activeScene.camera;
+
+  // 明るい海は白飛びしやすいため、ブルームを控えめにする（1番は従来どおり）
+  if (isBright) {
+    bloomPass.strength = lowQuality ? 0.10 : 0.14;
+    bloomPass.radius = 0.50;
+    bloomPass.threshold = 1.0;
+    renderer.toneMappingExposure = 0.96;
+  } else {
+    bloomPass.strength = bloomBase.strength;
+    bloomPass.radius = bloomBase.radius;
+    bloomPass.threshold = bloomBase.threshold;
+    renderer.toneMappingExposure = 1.05;
+  }
 
   overlay.update(t, totalDuration);
   updateOverlays(t);
@@ -897,6 +964,7 @@ window.__mv = {
   recorder,
   gbVideo,
   gbReadyPromise,
+  thumbsReady,
   logoVideo,
   logoReadyPromise,
   fontsReady,
@@ -909,6 +977,9 @@ window.__mv = {
   get audioEngine() { return audioEngine; },
   gbAlphaAt,
   logoAlphaAt,
+  get scene() { return getSection(currentTime).scene; },
+  brightSea,
+  overlay,
 };
 
 lastFrame = performance.now();

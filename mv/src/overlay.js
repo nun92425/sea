@@ -113,11 +113,15 @@ function drawWhole(ctx, text, x, y, opts) {
 }
 
 export class OverlayRenderer {
-  constructor({ cues, duration, transitions, gbOverlay }) {
+  constructor({ cues, duration, transitions, gbOverlay, thumbAtlas, mosaicImage, thumbSequence, mosaicOverlay }) {
     this.cues = cues;
     this.duration = duration;
     this.transitions = transitions;
     this.gbOverlay = gbOverlay;
+    this.thumbAtlas = thumbAtlas || null;       // { image: HTMLImageElement, meta: {...} }
+    this.mosaicImage = mosaicImage || null;     // HTMLImageElement
+    this.thumbSequence = thumbSequence || null;
+    this.mosaicOverlay = mosaicOverlay || null;
     this.canvas = document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d', { alpha: true });
     this.texture = new THREE.CanvasTexture(this.canvas);
@@ -148,6 +152,7 @@ export class OverlayRenderer {
     ctx.textBaseline = 'middle';
 
     this.drawBackdrop(ctx, t, W, H);
+    this.drawThumbnailSequence(ctx, t, W, H);
     for (const cue of this.cues) {
       if (t < cue.start || t > cue.end) continue;
       this.drawCue(ctx, cue, t, W, H);
@@ -159,7 +164,7 @@ export class OverlayRenderer {
   }
 
   drawBackdrop(ctx, t, W, H) {
-    // サビ〜最終行（c1–c7）: 月の照り返し・クジラ・GBの上でも歌詞が読めるよう、歌詞側だけ淡く落とす
+    // 1番サビ〜最終行（c1–c7）: 月の照り返し・クジラ・GBの上でも歌詞が読めるよう、歌詞側だけ淡く落とす
     const chorus = smoothstep(66.0, 66.8, t) * (1 - smoothstep(95.2, 95.9, t));
     if (chorus > 0.01) {
       const g = ctx.createRadialGradient(W * 0.30, H * 0.47, 0, W * 0.30, H * 0.47, W * 0.40);
@@ -169,25 +174,222 @@ export class OverlayRenderer {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
-    // アウトロのクレジット帯と英語メッセージの背後を淡く落として可読性を確保
-    const outro = smoothstep(97.4, 98.2, t) * (1 - smoothstep(101.7, 102.5, t));
-    if (outro > 0.01) {
-      const g = ctx.createRadialGradient(W * 0.5, H * 0.46, 0, W * 0.5, H * 0.46, W * 0.48);
-      g.addColorStop(0, `rgba(0, 8, 20, ${(0.56 * outro).toFixed(3)})`);
-      g.addColorStop(0.55, `rgba(0, 8, 20, ${(0.38 * outro).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(0, 8, 20, 0)');
+
+    // 2番 Aメロ〜Bメロ: 明るい海面でも中央の歌詞が読めるよう、淡い暗幕を敷く
+    const dayVerse = smoothstep(108.0, 109.4, t) * (1 - smoothstep(159.0, 160.0, t));
+    if (dayVerse > 0.01) {
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.43, 0, W * 0.5, H * 0.43, W * 0.48);
+      g.addColorStop(0, `rgba(0, 26, 48, ${(0.34 * dayVerse).toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(0, 26, 48, ${(0.20 * dayVerse).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0, 26, 48, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
-    const thanks = smoothstep(101.95, 102.75, t) * (1 - smoothstep(105.2, 105.9, t));
+
+    // 2番サビ〜ラスサビ: 左側の歌詞を守る
+    const dayChorus = smoothstep(159.3, 160.2, t) * (1 - smoothstep(228.5, 229.5, t));
+    if (dayChorus > 0.01) {
+      const g = ctx.createRadialGradient(W * 0.30, H * 0.47, 0, W * 0.30, H * 0.47, W * 0.43);
+      g.addColorStop(0, `rgba(0, 22, 38, ${(0.40 * dayChorus).toFixed(3)})`);
+      g.addColorStop(0.52, `rgba(0, 22, 38, ${(0.24 * dayChorus).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0, 22, 38, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // ブリッジ（夕暮れ）: 中央の歌詞を守る
+    const bridge = smoothstep(187.3, 188.2, t) * (1 - smoothstep(199.2, 200.2, t));
+    if (bridge > 0.01) {
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.43, 0, W * 0.5, H * 0.43, W * 0.44);
+      g.addColorStop(0, `rgba(4, 12, 32, ${(0.36 * bridge).toFixed(3)})`);
+      g.addColorStop(0.56, `rgba(4, 12, 32, ${(0.20 * bridge).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(4, 12, 32, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // サムネイルが画面を覆う間（ブリッジ終盤）は、中央の歌詞の背後を楕円に落として可読性を保つ
+    const cardDim = smoothstep(196.4, 197.4, t) * (1 - smoothstep(199.5, 200.35, t));
+    if (cardDim > 0.01) {
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.42);
+      ctx.scale(1, 0.34);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.43);
+      g.addColorStop(0, `rgba(2, 8, 24, ${(0.78 * cardDim).toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(2, 8, 24, ${(0.44 * cardDim).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(2, 8, 24, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-W, -H * 5, 2 * W, 10 * H);
+      ctx.restore();
+    }
+
+    // 最終アウトロ: クレジット帯・英語メッセージの背後を落とす
+    const credits = smoothstep(228.75, 229.45, t) * (1 - smoothstep(233.05, 233.6, t));
+    if (credits > 0.01) {
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.68, 0, W * 0.5, H * 0.68, W * 0.52);
+      g.addColorStop(0, `rgba(0, 18, 34, ${(0.50 * credits).toFixed(3)})`);
+      g.addColorStop(0.58, `rgba(0, 18, 34, ${(0.32 * credits).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0, 18, 34, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+    const thanks = smoothstep(233.35, 234.05, t) * (1 - smoothstep(235.15, 235.75, t));
     if (thanks > 0.01) {
-      const g = ctx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, W * 0.52);
-      g.addColorStop(0, `rgba(0, 8, 20, ${(0.46 * thanks).toFixed(3)})`);
-      g.addColorStop(0.6, `rgba(0, 8, 20, ${(0.24 * thanks).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(0, 8, 20, 0)');
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.66, 0, W * 0.5, H * 0.66, W * 0.54);
+      g.addColorStop(0, `rgba(0, 18, 34, ${(0.48 * thanks).toFixed(3)})`);
+      g.addColorStop(0.6, `rgba(0, 18, 34, ${(0.26 * thanks).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0, 18, 34, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
+  }
+
+  // サムネイルのパラパラめくり → ロゴモザイクアート
+  drawThumbnailSequence(ctx, t, W, H) {
+    this.drawThumbFlip(ctx, t, W, H);
+    this.drawMosaicOverlay(ctx, t, W, H);
+  }
+
+  // ブリッジ終盤〜ラスサビ頭: サムネイルがパラパラとめくられる
+  drawThumbFlip(ctx, t, W, H) {
+    const seq = this.thumbSequence;
+    if (!seq) return;
+    if (t < seq.start - 0.02 || t > seq.end + 0.05) return;
+    const atlas = this.thumbAtlas;
+    if (!atlas || !atlas.image || !atlas.image.complete || !atlas.image.naturalWidth) return;
+    const meta = atlas.meta || atlas;
+    if (!meta || !meta.count) return;
+    const cols = seq.cols || 10;
+    const rows = seq.rows || 7;
+    const count = meta.count;
+    const tileW = meta.tileW;
+    const tileH = meta.tileH;
+    const atlasCols = meta.cols;
+    const cellW = W / cols;
+    const cellH = H / rows;
+    const cardW = cellW * 1.12;
+    const cardH = cardW * 9 / 16;
+    const appear = smoothstep(seq.start, seq.start + 0.85, t);
+    const resolveK = smoothstep(seq.resolveStart, seq.resolveEnd, t);
+    const baseAlpha = appear * (1 - smoothstep(seq.resolveStart + 0.25, seq.resolveEnd + 0.2, t));
+    if (baseAlpha <= 0.002) return;
+
+    ctx.save();
+    const veil = 0.20 * appear * (1 - resolveK * 0.6);
+    if (veil > 0.002) {
+      ctx.fillStyle = `rgba(0, 8, 18, ${veil.toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        const h1 = hash(i * 7.13 + 2.7);
+        const h2 = hash(i * 3.71 + 9.1);
+        const h3 = hash(i * 5.37 + 4.2);
+        const cardStart = seq.start + h1 * 0.95;
+        const act = smoothstep(cardStart, cardStart + 0.32, t);
+        const alpha = baseAlpha * act * (1 - resolveK * 0.35);
+        if (alpha <= 0.002) continue;
+        const stagger = (r % 2 === 0) ? 0 : cellW * 0.5;
+        const x = (c + 0.5) * cellW + stagger - cellW * 0.25;
+        let y = (r + 0.5) * cellH;
+        y += (1 - act) * (h2 - 0.5) * 90;
+        const scale = (0.94 + 0.06 * act) * (1 - 0.22 * resolveK);
+        const speed = 3.0 + h3 * 2.2; // 1秒あたりのめくり速度
+        const phase = (t - seq.start) * speed + h1 * 3.1 + r * 0.37 + c * 0.23;
+        const sx = Math.max(0.035, Math.abs(Math.cos(phase * Math.PI)));
+        const flipIndex = Math.max(0, Math.floor(phase * 2));
+        const tile = ((i * 137 + flipIndex * 53) % count + count) % count;
+        const sc = tile % atlasCols;
+        const sr = Math.floor(tile / atlasCols);
+        const srcX = sc * tileW;
+        const srcY = sr * tileH;
+        const w = cardW * scale * sx;
+        const h = cardH * scale;
+        const rot = (h2 - 0.5) * 0.10 + Math.sin(t * 0.9 + i) * 0.015 + (1 - sx) * 0.03 * (h3 - 0.5);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        // 影
+        ctx.fillStyle = 'rgba(0, 6, 16, 0.32)';
+        ctx.fillRect(-w / 2 + 5, -h / 2 + 6, w, h);
+        // サムネイル
+        ctx.drawImage(atlas.image, srcX, srcY, tileW, tileH, -w / 2, -h / 2, w, h);
+        // 真横を向いた瞬間のハイライト
+        if (sx < 0.35) {
+          ctx.fillStyle = `rgba(255, 248, 228, ${(0.22 * (1 - sx / 0.35)).toFixed(3)})`;
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+        }
+        // 縁取り
+        ctx.strokeStyle = 'rgba(255, 247, 228, 0.72)';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(-w / 2, -h / 2, w, h);
+        ctx.strokeStyle = 'rgba(4, 26, 44, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-w / 2 - 1.5, -h / 2 - 1.5, w + 3, h + 3);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  // ラスサビ〜最終アウトロ: 月の浮かぶ海ロゴのモザイクアート
+  drawMosaicOverlay(ctx, t, W, H) {
+    const mo = this.mosaicOverlay;
+    if (!mo) return;
+    const moImg = this.mosaicImage;
+    if (!moImg || !moImg.complete || moImg.naturalWidth <= 0) return;
+    if (t < mo.appear - 0.02 || t > mo.end + 0.15) return;
+
+    let cx, cy, width, alpha;
+    if (t < mo.finalStart) {
+      // ラスサビ中: 左側の歌詞と並べて右側にモザイクを表示
+      const k = smoothstep(mo.appear, mo.chorusStart, t);
+      const pop = 1 - easeOutCubic(clamp01((t - mo.appear) / 0.9));
+      cx = W * 0.765 + Math.sin(t * 0.4) * 4;
+      cy = H * 0.40 + Math.sin(t * 0.55) * 5;
+      width = W * 0.435 * (0.86 + 0.14 * k) * (1 - 0.04 * pop) * (1 + 0.005 * Math.sin(t * 2.2));
+      alpha = 0.94 * k;
+    } else if (t < mo.finalEnd) {
+      // 最終行「月の浮かぶ海へ」に向けて中央上部へ移動・拡大
+      const k = easeInOut((t - mo.finalStart) / Math.max(0.01, mo.finalEnd - mo.finalStart));
+      cx = W * (0.765 - 0.265 * k);
+      cy = H * (0.40 - 0.115 * k);
+      width = W * (0.435 + 0.025 * k);
+      alpha = 0.94 + 0.06 * k;
+    } else {
+      cx = W * 0.5;
+      cy = H * 0.285;
+      width = W * 0.46;
+      alpha = 1.0;
+    }
+    const h = width * 9 / 16;
+    ctx.save();
+    // 背後に淡い光輪
+    const glow = ctx.createRadialGradient(cx, cy, width * 0.12, cx, cy, width * 0.64);
+    glow.addColorStop(0, `rgba(255,240,198,${(0.26 * alpha).toFixed(3)})`);
+    glow.addColorStop(0.55, `rgba(255,232,180,${(0.10 * alpha).toFixed(3)})`);
+    glow.addColorStop(1, 'rgba(255,238,190,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - width * 0.74, cy - width * 0.46, width * 1.48, width * 0.92);
+    // 影
+    ctx.globalAlpha = clamp01(alpha * 0.55);
+    ctx.fillStyle = 'rgba(0, 12, 28, 0.55)';
+    ctx.fillRect(cx - width / 2 + 10, cy - h / 2 + 12, width, h);
+    // モザイク本体
+    ctx.globalAlpha = clamp01(alpha);
+    ctx.drawImage(moImg, cx - width / 2, cy - h / 2, width, h);
+    // 縁取り
+    ctx.globalAlpha = clamp01(alpha * 0.85);
+    ctx.strokeStyle = 'rgba(255, 246, 220, 0.68)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - width / 2 + 1, cy - h / 2 + 1, width - 2, h - 2);
+    ctx.globalAlpha = clamp01(alpha * 0.5);
+    ctx.strokeStyle = 'rgba(0, 20, 40, 0.85)';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(cx - width / 2 - 3.5, cy - h / 2 - 3.5, width + 7, h + 7);
+    ctx.restore();
   }
 
   pulseProgress(cue, local, dur, fallbackFrac = 0.8) {
@@ -225,6 +427,30 @@ export class OverlayRenderer {
     const pulse = this.pulseAt(cue, local);
     const style = cue.style || 'center';
     const lines = String(cue.text).split('\n');
+
+    // 2番〜ラスサビ用の配色。未指定（1番）は従来の夜の青白い配色のまま。
+    const pal = cue.palette || 'night';
+    const warm = pal === 'gold' || pal === 'radiant';
+    const day = pal === 'bright';
+    const dusk = pal === 'dusk';
+    const glowShadow = warm ? 'rgba(255,214,140,0.95)'
+      : dusk ? 'rgba(255,188,150,0.9)'
+      : day ? 'rgba(0,40,68,0.85)'
+      : 'rgba(110,205,255,0.8)';
+    const glowShadowSoft = warm ? 'rgba(255,214,140,0.9)'
+      : dusk ? 'rgba(255,188,150,0.85)'
+      : day ? 'rgba(0,40,68,0.8)'
+      : 'rgba(100,200,255,0.95)';
+    const baseText = warm ? 'rgba(255,246,224,0.9)'
+      : day ? 'rgba(244,252,255,0.96)'
+      : dusk ? 'rgba(255,240,230,0.92)'
+      : 'rgba(190,228,250,0.78)';
+    const hiText = warm ? '#fffaf0' : '#ffffff';
+    const reflectTint = warm ? 'rgba(255,224,170,1)'
+      : dusk ? 'rgba(255,206,176,1)'
+      : day ? 'rgba(210,240,255,1)'
+      : 'rgba(160,215,255,1)';
+    const strongBacking = day || dusk;
 
     ctx.save();
 
@@ -326,10 +552,10 @@ export class OverlayRenderer {
           ctx.filter = 'blur(3.2px)';
           ctx.globalAlpha = 0.30 * opacity;
           ctx.shadowBlur = 0;
-          ctx.fillStyle = 'rgba(160,215,255,1)';
+          ctx.fillStyle = reflectTint;
         } else {
           ctx.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
-          ctx.shadowColor = 'rgba(110,195,255,0.75)';
+          ctx.shadowColor = glowShadow;
           ctx.shadowBlur = 16 + 10 * pulse;
         }
         layouts.forEach((layout, li) => {
@@ -339,25 +565,25 @@ export class OverlayRenderer {
               letterSpacingPx: ls,
               alphaAt: () => 1,
               alphaScale: 0.30 * opacity,
-              baseColor: 'rgba(160,215,255,1)',
-              highlightColor: 'rgba(160,215,255,1)',
+              baseColor: reflectTint,
+              highlightColor: reflectTint,
             });
           } else {
             const alphaAt = (i) => opacity * smoothstep(0, 0.45, local - i * 0.018 - li * 0.1);
             const offAt = (i) => (1 - smoothstep(0, 0.45, local - i * 0.018)) * 8;
             ctx.save();
-            ctx.shadowColor = 'rgba(110,195,255,0.8)';
+            ctx.shadowColor = glowShadow;
             ctx.shadowBlur = 16 + 12 * pulse;
             drawChars(ctx, layout, 0, y, {
               letterSpacingPx: ls,
               alphaAt,
-              baseColor: 'rgba(184,222,248,0.78)',
-              highlightColor: 'rgba(255,255,255,1)',
+              baseColor: baseText,
+              highlightColor: hiText,
               highlightCount: Math.floor(layout.chars.length * this.pulseProgress(cue, local, dur, 0.7)),
               offsetYAt: offAt,
               backing: true,
-              backingBlur: 11,
-              backingAlpha: 0.9,
+              backingBlur: strongBacking ? 15 : 11,
+              backingAlpha: strongBacking ? 0.98 : 0.9,
             });
             ctx.restore();
           }
@@ -379,7 +605,7 @@ export class OverlayRenderer {
       ctx.translate(cx, cy + drift);
       ctx.scale(scale, scale);
       ctx.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
-      ctx.shadowColor = 'rgba(100,210,255,0.8)';
+      ctx.shadowColor = glowShadow;
       ctx.shadowBlur = 18 + 12 * pulse;
       const progress = this.pulseProgress(cue, local, dur, 0.75);
       layouts.forEach((layout, li) => {
@@ -391,12 +617,12 @@ export class OverlayRenderer {
           letterSpacingPx: ls,
           alphaAt,
           highlightCount: Math.round(n * progress),
-          baseColor: 'rgba(182,220,246,0.78)',
-          highlightColor: 'rgba(255,255,255,1)',
+          baseColor: baseText,
+          highlightColor: hiText,
           offsetYAt: offAt,
           backing: true,
-          backingBlur: 11,
-          backingAlpha: 0.9,
+          backingBlur: strongBacking ? 15 : 11,
+          backingAlpha: strongBacking ? 0.98 : 0.9,
         });
       });
     } else if (style === 'center') {
@@ -412,7 +638,7 @@ export class OverlayRenderer {
       ctx.translate(cx, cy + Math.sin(t * 0.6) * 2);
       ctx.scale(scale, scale);
       ctx.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
-      ctx.shadowColor = 'rgba(125,220,255,0.95)';
+      ctx.shadowColor = glowShadowSoft;
       ctx.shadowBlur = 22 + 16 * pulse;
       const progress = this.pulseProgress(cue, local, dur, 0.8);
       layouts.forEach((layout, li) => {
@@ -423,11 +649,11 @@ export class OverlayRenderer {
           letterSpacingPx: ls,
           alphaAt,
           highlightCount: Math.round(n * progress),
-          baseColor: 'rgba(190,228,250,0.78)',
-          highlightColor: '#ffffff',
+          baseColor: baseText,
+          highlightColor: hiText,
           backing: true,
-          backingBlur: 12,
-          backingAlpha: 0.92,
+          backingBlur: strongBacking ? 16 : 12,
+          backingAlpha: strongBacking ? 0.98 : 0.92,
         });
       });
     } else if (style === 'glow' || style === 'final') {
@@ -446,19 +672,33 @@ export class OverlayRenderer {
       ctx.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
 
       const progress = this.pulseProgress(cue, local, dur, 0.8);
+      const goldStyle = isFinal || warm;
+      const haloShadow = goldStyle ? 'rgba(255,225,160,0.95)'
+        : dusk ? 'rgba(255,188,150,0.9)'
+        : 'rgba(110,210,255,0.95)';
+      const haloFill = goldStyle ? 'rgba(255,236,190,0.9)'
+        : dusk ? 'rgba(255,216,190,0.88)'
+        : 'rgba(150,225,255,0.9)';
+      const coreShadow = goldStyle ? 'rgba(255,220,150,0.9)'
+        : dusk ? 'rgba(255,190,150,0.9)'
+        : 'rgba(100,200,255,0.95)';
+      const coreBase = goldStyle ? 'rgba(255,242,210,0.9)'
+        : dusk ? 'rgba(255,238,224,0.9)'
+        : 'rgba(206,235,252,0.88)';
+      const coreHi = goldStyle ? '#fff8e6' : '#ffffff';
       // 全体のグロー（後ろに淡く広がる光）
       ctx.save();
-      ctx.shadowColor = isFinal ? 'rgba(255,225,160,0.95)' : 'rgba(110,210,255,0.95)';
+      ctx.shadowColor = haloShadow;
       ctx.shadowBlur = 60 + 30 * pulse;
-      ctx.fillStyle = isFinal ? 'rgba(255,236,190,0.9)' : 'rgba(150,225,255,0.9)';
+      ctx.fillStyle = haloFill;
       layouts.forEach((layout, li) => {
         const y = -totalH / 2 + lineH * (li + 0.5);
         drawChars(ctx, layout, 0, y, {
           letterSpacingPx: ls,
           alphaAt: () => 1,
           alphaScale: 0.26 * opacity * (0.7 + 0.3 * pulse),
-          baseColor: isFinal ? 'rgba(255,236,190,0.9)' : 'rgba(150,225,255,0.9)',
-          highlightColor: isFinal ? 'rgba(255,236,190,0.9)' : 'rgba(150,225,255,0.9)',
+          baseColor: haloFill,
+          highlightColor: haloFill,
         });
       });
       ctx.restore();
@@ -474,20 +714,43 @@ export class OverlayRenderer {
         const offAt = (i) => (1 - smoothstep(0, 0.4, local - i * 0.014 - li * 0.1)) * 9;
         // 未ハイライト
         ctx.save();
-        ctx.shadowColor = isFinal ? 'rgba(255,220,150,0.9)' : 'rgba(100,200,255,0.95)';
+        ctx.shadowColor = coreShadow;
         ctx.shadowBlur = 22 + 18 * pulse;
         drawChars(ctx, layout, 0, y, {
           letterSpacingPx: ls,
           alphaAt,
           highlightCount: hi,
-          baseColor: isFinal ? 'rgba(255,242,210,0.88)' : 'rgba(206,235,252,0.88)',
-          highlightColor: isFinal ? '#fff8e6' : '#ffffff',
+          baseColor: coreBase,
+          highlightColor: coreHi,
           offsetYAt: offAt,
           backing: true,
-          backingBlur: isFinal ? 15 : 14,
+          backingBlur: goldStyle ? 15 : 14,
           backingAlpha: 0.98,
         });
         ctx.restore();
+      });
+    } else if (style === 'final-echo') {
+      const size = 72;
+      const ls = size * 0.34;
+      const family = '"Shippori Mincho", "Noto Serif JP", "Yu Mincho", serif';
+      ctx.font = `600 ${size}px ${family}`;
+      const layout = charLayout(ctx, cue.text, ls);
+      const alpha = opacity * (0.94 - 0.30 * p);
+      const scale = 0.94 + 0.10 * easeOutCubic(p) + 0.025 * pulse;
+      const blur = (1 - fadeIn) * 9;
+      ctx.translate(cx, cy + Math.sin(t * 0.8) * 1.4);
+      ctx.scale(scale, scale);
+      ctx.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
+      ctx.shadowColor = 'rgba(255,214,140,0.95)';
+      ctx.shadowBlur = 36 + 18 * pulse;
+      drawChars(ctx, layout, 0, 0, {
+        letterSpacingPx: ls,
+        alphaAt: () => alpha,
+        baseColor: 'rgba(255,246,222,0.95)',
+        highlightColor: '#fffaf0',
+        backing: true,
+        backingBlur: 15,
+        backingAlpha: 0.95,
       });
     } else if (style === 'outro-title') {
       const size = 46;
@@ -495,13 +758,13 @@ export class OverlayRenderer {
       ctx.font = `400 ${size}px "Shippori Mincho", serif`;
       const layout = charLayout(ctx, cue.text, ls);
       const alpha = opacity * smoothstep(0, 0.7, local) * 0.88;
-      ctx.shadowColor = 'rgba(130,205,255,0.75)';
+      ctx.shadowColor = warm ? 'rgba(255,205,130,0.8)' : 'rgba(130,205,255,0.75)';
       ctx.shadowBlur = 14;
       drawChars(ctx, layout, cx, cy, {
         letterSpacingPx: ls,
         alphaAt: () => alpha,
-        baseColor: 'rgba(235,248,255,1)',
-        highlightColor: 'rgba(235,248,255,1)',
+        baseColor: warm ? 'rgba(255,246,224,1)' : 'rgba(235,248,255,1)',
+        highlightColor: warm ? 'rgba(255,246,224,1)' : 'rgba(235,248,255,1)',
         backing: true,
         backingBlur: 12,
         backingAlpha: 0.9,
@@ -513,13 +776,13 @@ export class OverlayRenderer {
       const layout = charLayout(ctx, cue.text, ls);
       const y = cy + (1 - easeOutCubic(p)) * 8;
       const alpha = opacity * (cue.sub ? 0.85 : 0.95);
-      ctx.shadowColor = 'rgba(90, 170, 240, 0.55)';
+      ctx.shadowColor = warm ? 'rgba(255,205,130,0.55)' : 'rgba(90, 170, 240, 0.55)';
       ctx.shadowBlur = 8;
       drawChars(ctx, layout, cx, y, {
         letterSpacingPx: ls,
         alphaAt: () => alpha,
-        baseColor: 'rgba(236,247,255,1)',
-        highlightColor: 'rgba(236,247,255,1)',
+        baseColor: warm ? 'rgba(255,246,228,1)' : 'rgba(236,247,255,1)',
+        highlightColor: warm ? 'rgba(255,246,228,1)' : 'rgba(236,247,255,1)',
         backing: true,
         backingBlur: cue.sub ? 12 : 14,
         backingAlpha: 0.95,
@@ -536,8 +799,8 @@ export class OverlayRenderer {
       ctx.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
       const grad = ctx.createLinearGradient(0, -size * 0.7, 0, size * 0.7);
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.55, '#e9f8ff');
-      grad.addColorStop(1, '#a8dcff');
+      grad.addColorStop(0.55, warm ? '#fff2d8' : '#e9f8ff');
+      grad.addColorStop(1, warm ? '#ffd08a' : '#a8dcff');
       // 暗い縁取り（月明かりの上でも輪郭を保つ）
       ctx.save();
       ctx.shadowColor = 'rgba(0, 8, 20, 0.95)';
@@ -549,7 +812,7 @@ export class OverlayRenderer {
       ctx.restore();
       // グロー
       ctx.save();
-      ctx.shadowColor = 'rgba(120,210,255,0.95)';
+      ctx.shadowColor = warm ? 'rgba(255,205,130,0.95)' : 'rgba(120,210,255,0.95)';
       ctx.shadowBlur = 30 + 12 * pulse;
       ctx.globalAlpha = opacity * 0.85;
       ctx.fillStyle = grad;
@@ -668,6 +931,44 @@ export class OverlayRenderer {
     const outroDip = bump(t, this.transitions.outro, 0.9);
     if (outroDip > 0.002) {
       ctx.fillStyle = `rgba(0,5,12,${(outroDip * 0.42).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 1番アウトロ→2番の夜明け（明るい新シーンへの切り替えを朝焼けの光で包む）
+    // 1番アウトロ（暗転）の最後だけ朝焼けの光が差し込み、明るい新シーンへつなぐ
+    const bs = this.transitions.brightStart;
+    if (bs) {
+      const rise = smoothstep(bs - 0.22, bs + 0.05, t);
+      const fall = 1 - smoothstep(bs + 0.32, bs + 1.0, t);
+      const brightStart = rise * fall;
+      if (brightStart > 0.002) {
+        const g = ctx.createRadialGradient(W * 0.5, H * 0.56, 0, W * 0.5, H * 0.56, W * 0.64);
+        g.addColorStop(0, `rgba(255,238,202,${(brightStart * 0.66).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(255,206,150,${(brightStart * 0.26).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(255,190,130,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    // 2番〜ラスサビの控えめな光のブルーム
+    const blooms = [
+      ['toVerse2', 0.85, 255, 224, 178, 0.34],
+      ['toChorus2', 0.95, 255, 222, 150, 0.46],
+      ['toBridge', 1.0, 255, 170, 128, 0.40],
+      ['toLastChorus', 1.15, 255, 242, 206, 0.60],
+      ['toFinalOutro', 1.1, 255, 214, 150, 0.42],
+    ];
+    for (const [key, half, r, g, b, strength] of blooms) {
+      const at = this.transitions[key];
+      if (!at) continue;
+      const v = bump(t, at, half);
+      if (v <= 0.002) continue;
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.56, 0, W * 0.5, H * 0.56, W * 0.74);
+      grad.addColorStop(0, `rgba(${r},${g},${b},${(v * strength).toFixed(3)})`);
+      grad.addColorStop(0.5, `rgba(${r},${g},${b},${(v * strength * 0.42).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
     }
   }
