@@ -233,19 +233,19 @@ export const logoOverlay = {
   loop: true,
 };
 
-// サムネイルのパラパラめくり→ロゴモザイク解禁
+// サムネイルのパラパラめくり→ロゴエンブレム解禁
 export const thumbSequence = {
   start: 195.7,       // 「この空から〜」の直前から気配を出す
   full: 197.2,        // 画面全体がめくりに覆われる
-  resolveStart: 199.45, // ラスサビ頭に向けてモザイクへ収束
+  resolveStart: 199.45, // ラスサビ頭に向けてエンブレムへ収束
   resolveEnd: 200.35,
   end: 200.95,
   cols: 10,
   rows: 7,
 };
 
-// ロゴモザイクの表示区間（ラスサビ〜最終アウトロ）
-export const mosaicOverlay = {
+// 月の浮かぶ海ロゴエンブレムの表示区間（ラスサビ〜最終アウトロ）
+export const finaleOverlay = {
   appear: 199.45,
   chorusStart: 200.15,
   chorusEnd: 224.45,
@@ -265,7 +265,7 @@ export const novaCues = [
   { type: 'otter',   start: 160.5, end: 186.8, x: 6.7, y: 1.35, z: -10.5, scale: 6.4, driftX: -1.8, driftY: 0.12, bob: 0.20, rot: 0.03, opacity: 0.92 },
   // ブリッジ: メンダコが夕暮れの空に現れる
   { type: 'mendako', start: 188.2, end: 198.4, x: 11.5, y: 9.2, z: -20, scale: 7.6, driftX: -4.2, driftY: 0.3, bob: 0.45, rot: 0.10, opacity: 0.86 },
-  // ラスサビ: 3匹が夜明けの海に集う（左の歌詞・右のモザイクを避けて配置）
+  // ラスサビ: 3匹が夜明けの海に集う（左の歌詞・右のエンブレムを避けて配置）
   { type: 'mendako', start: 201.0, end: 227.2, x: -12.5, y: 11.2, z: -24, scale: 8.8, driftX: 5.2, driftY: -0.2, bob: 0.55, rot: -0.08, opacity: 0.84 },
   { type: 'turtle',  start: 201.5, end: 227.5, x: -17.5, y: 0.85, z: -17, scale: 7.6, driftX: 6.5, driftY: 0.20, bob: 0.26, rot: -0.04, opacity: 0.88 },
   { type: 'otter',   start: 200.6, end: 227.8, x: 5.6, y: 1.0, z: -1.8, scale: 3.1, driftX: 0.9, driftY: 0.06, bob: 0.10, rot: -0.03, opacity: 0.90 },

@@ -113,15 +113,20 @@ function drawWhole(ctx, text, x, y, opts) {
 }
 
 export class OverlayRenderer {
-  constructor({ cues, duration, transitions, gbOverlay, thumbAtlas, mosaicImage, thumbSequence, mosaicOverlay }) {
+  constructor({ cues, duration, transitions, gbOverlay, thumbAtlas, emblemImage, thumbSequence, finaleOverlay }) {
     this.cues = cues;
     this.duration = duration;
     this.transitions = transitions;
     this.gbOverlay = gbOverlay;
     this.thumbAtlas = thumbAtlas || null;       // { image: HTMLImageElement, meta: {...} }
-    this.mosaicImage = mosaicImage || null;     // HTMLImageElement
+    this.emblemImage = emblemImage || null;     // HTMLImageElement（クリーンなロゴエンブレム）
     this.thumbSequence = thumbSequence || null;
-    this.mosaicOverlay = mosaicOverlay || null;
+    this.finaleOverlay = finaleOverlay || null;
+    this._emblemGlow = null;
+    this._emblemShine = null;
+    this._emblemShineCtx = null;
+    this._emblemBufW = 0;
+    this._emblemBufH = 0;
     this.canvas = document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d', { alpha: true });
     this.texture = new THREE.CanvasTexture(this.canvas);
@@ -244,10 +249,10 @@ export class OverlayRenderer {
     }
   }
 
-  // サムネイルのパラパラめくり → ロゴモザイクアート
+  // サムネイルのパラパラめくり → クリーンなロゴエンブレム
   drawThumbnailSequence(ctx, t, W, H) {
     this.drawThumbFlip(ctx, t, W, H);
-    this.drawMosaicOverlay(ctx, t, W, H);
+    this.drawFinaleOverlay(ctx, t, W, H);
   }
 
   // ブリッジ終盤〜ラスサビ頭: サムネイルがパラパラとめくられる
@@ -334,61 +339,165 @@ export class OverlayRenderer {
     ctx.restore();
   }
 
-  // ラスサビ〜最終アウトロ: 月の浮かぶ海ロゴのモザイクアート
-  drawMosaicOverlay(ctx, t, W, H) {
-    const mo = this.mosaicOverlay;
-    if (!mo) return;
-    const moImg = this.mosaicImage;
-    if (!moImg || !moImg.complete || moImg.naturalWidth <= 0) return;
-    if (t < mo.appear - 0.02 || t > mo.end + 0.15) return;
+  ensureEmblemBuffers() {
+    const img = this.emblemImage;
+    if (!img || !img.complete || img.naturalWidth <= 0 || this._emblemGlow) return;
+    const gw = 640;
+    const gh = Math.max(1, Math.round(gw * img.naturalHeight / img.naturalWidth));
+    const glowCanvas = document.createElement('canvas');
+    glowCanvas.width = gw;
+    glowCanvas.height = gh;
+    const g = glowCanvas.getContext('2d');
+    try { g.filter = 'blur(10px)'; } catch {}
+    g.globalAlpha = 0.92;
+    g.drawImage(img, 0, 0, gw, gh);
+    try { g.filter = 'none'; } catch {}
+    this._emblemGlow = glowCanvas;
+
+    const shineCanvas = document.createElement('canvas');
+    shineCanvas.width = gw;
+    shineCanvas.height = gh;
+    this._emblemShine = shineCanvas;
+    this._emblemShineCtx = shineCanvas.getContext('2d');
+    this._emblemBufW = gw;
+    this._emblemBufH = gh;
+  }
+
+  // ラスサビ〜最終アウトロ: 月の浮かぶ海のクリーンなロゴエンブレム
+  drawFinaleOverlay(ctx, t, W, H) {
+    const fo = this.finaleOverlay;
+    if (!fo) return;
+    const img = this.emblemImage;
+    if (!img || !img.complete || img.naturalWidth <= 0) return;
+    if (t < fo.appear - 0.02 || t > fo.end + 0.15) return;
 
     let cx, cy, width, alpha;
-    if (t < mo.finalStart) {
-      // ラスサビ中: 左側の歌詞と並べて右側にモザイクを表示
-      const k = smoothstep(mo.appear, mo.chorusStart, t);
-      const pop = 1 - easeOutCubic(clamp01((t - mo.appear) / 0.9));
+    if (t < fo.finalStart) {
+      // ラスサビ中: 左側の歌詞と並べて右側にエンブレムを表示
+      const k = smoothstep(fo.appear, fo.chorusStart, t);
+      const pop = 1 - easeOutCubic(clamp01((t - fo.appear) / 0.9));
       cx = W * 0.765 + Math.sin(t * 0.4) * 4;
       cy = H * 0.40 + Math.sin(t * 0.55) * 5;
-      width = W * 0.435 * (0.86 + 0.14 * k) * (1 - 0.04 * pop) * (1 + 0.005 * Math.sin(t * 2.2));
-      alpha = 0.94 * k;
-    } else if (t < mo.finalEnd) {
-      // 最終行「月の浮かぶ海へ」に向けて中央上部へ移動・拡大
-      const k = easeInOut((t - mo.finalStart) / Math.max(0.01, mo.finalEnd - mo.finalStart));
+      width = W * 0.47 * (0.86 + 0.14 * k) * (1 - 0.04 * pop) * (1 + 0.004 * Math.sin(t * 2.2));
+      alpha = k;
+    } else if (t < fo.finalEnd) {
+      // 最終行「月の浮かぶ海へ」に向けて中央上部へ移動
+      const k = easeInOut((t - fo.finalStart) / Math.max(0.01, fo.finalEnd - fo.finalStart));
       cx = W * (0.765 - 0.265 * k);
       cy = H * (0.40 - 0.115 * k);
-      width = W * (0.435 + 0.025 * k);
-      alpha = 0.94 + 0.06 * k;
+      width = W * (0.47 + 0.01 * k);
+      alpha = 1;
     } else {
       cx = W * 0.5;
       cy = H * 0.285;
-      width = W * 0.46;
-      alpha = 1.0;
+      width = W * 0.48;
+      alpha = 1;
     }
-    const h = width * 9 / 16;
+    const h = width * (img.naturalHeight / img.naturalWidth);
+    const a = clamp01(alpha);
+    if (a <= 0.002) return;
+    this.ensureEmblemBuffers();
+
     ctx.save();
-    // 背後に淡い光輪
-    const glow = ctx.createRadialGradient(cx, cy, width * 0.12, cx, cy, width * 0.64);
-    glow.addColorStop(0, `rgba(255,240,198,${(0.26 * alpha).toFixed(3)})`);
-    glow.addColorStop(0.55, `rgba(255,232,180,${(0.10 * alpha).toFixed(3)})`);
-    glow.addColorStop(1, 'rgba(255,238,190,0)');
+    // 背後: 淡い深紺の落とし＋暖色の光輪で、明るい空でも文字が読めるようにする
+    const shade = ctx.createRadialGradient(cx, cy, width * 0.06, cx, cy, width * 0.58);
+    shade.addColorStop(0, `rgba(4, 20, 52, ${(0.24 * a).toFixed(3)})`);
+    shade.addColorStop(0.62, `rgba(4, 20, 52, ${(0.10 * a).toFixed(3)})`);
+    shade.addColorStop(1, 'rgba(4, 20, 52, 0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - width * 0.62, cy - width * 0.62, width * 1.24, width * 1.24);
+
+    const glow = ctx.createRadialGradient(cx, cy, width * 0.08, cx, cy, width * 0.62);
+    glow.addColorStop(0, `rgba(255, 244, 210, ${(0.26 * a).toFixed(3)})`);
+    glow.addColorStop(0.5, `rgba(170, 222, 255, ${(0.10 * a).toFixed(3)})`);
+    glow.addColorStop(1, 'rgba(170, 222, 255, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(cx - width * 0.74, cy - width * 0.46, width * 1.48, width * 0.92);
-    // 影
-    ctx.globalAlpha = clamp01(alpha * 0.55);
-    ctx.fillStyle = 'rgba(0, 12, 28, 0.55)';
-    ctx.fillRect(cx - width / 2 + 10, cy - h / 2 + 12, width, h);
-    // モザイク本体
-    ctx.globalAlpha = clamp01(alpha);
-    ctx.drawImage(moImg, cx - width / 2, cy - h / 2, width, h);
-    // 縁取り
-    ctx.globalAlpha = clamp01(alpha * 0.85);
-    ctx.strokeStyle = 'rgba(255, 246, 220, 0.68)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(cx - width / 2 + 1, cy - h / 2 + 1, width - 2, h - 2);
-    ctx.globalAlpha = clamp01(alpha * 0.5);
-    ctx.strokeStyle = 'rgba(0, 20, 40, 0.85)';
-    ctx.lineWidth = 7;
-    ctx.strokeRect(cx - width / 2 - 3.5, cy - h / 2 - 3.5, width + 7, h + 7);
+    ctx.fillRect(cx - width * 0.64, cy - width * 0.64, width * 1.28, width * 1.28);
+
+    // 水面に広がる淡い波紋
+    const rippleT = ((t * 0.34) % 1);
+    for (let i = 0; i < 2; i++) {
+      const k = (rippleT + i * 0.5) % 1;
+      ctx.save();
+      ctx.globalAlpha = (1 - k) * 0.25 * a;
+      ctx.strokeStyle = 'rgba(235, 250, 255, 0.9)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + h * 0.44, width * (0.20 + 0.30 * k), h * (0.12 + 0.16 * k), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // エンブレム本体（ゆっくり浮遊＋光沢スイープ）
+    ctx.translate(cx, cy + Math.sin(t * 0.8) * 3);
+    ctx.rotate(Math.sin(t * 0.55) * 0.006);
+
+    if (this._emblemGlow) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = clamp01(a * (0.34 + 0.08 * Math.sin(t * 2.1)));
+      ctx.drawImage(this._emblemGlow, -width * 0.53, -h * 0.53, width * 1.06, h * 1.06);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.drawImage(img, -width / 2, -h / 2, width, h);
+    ctx.restore();
+
+    if (this._emblemShine && this._emblemShineCtx) {
+      const sc = this._emblemShineCtx;
+      const sw = this._emblemBufW;
+      const sh = this._emblemBufH;
+      sc.globalCompositeOperation = 'source-over';
+      sc.globalAlpha = 1;
+      sc.clearRect(0, 0, sw, sh);
+      sc.drawImage(img, 0, 0, sw, sh);
+      const sweep = ((t * 0.36) % 1.7) - 0.35;
+      const sx = sweep * sw;
+      const grad = sc.createLinearGradient(sx - 80, 0, sx + 80, sh * 0.3);
+      grad.addColorStop(0, 'rgba(255,255,255,0)');
+      grad.addColorStop(0.44, 'rgba(255,252,236,0)');
+      grad.addColorStop(0.5, 'rgba(255,252,236,0.9)');
+      grad.addColorStop(0.56, 'rgba(255,252,236,0)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      sc.globalCompositeOperation = 'source-in';
+      sc.fillStyle = grad;
+      sc.fillRect(0, 0, sw, sh);
+      sc.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = clamp01(a * 0.55);
+      ctx.drawImage(this._emblemShine, -width / 2, -h / 2, width, h);
+      ctx.restore();
+    }
+
+    // 周囲の小さな瞬き
+    for (let i = 0; i < 12; i++) {
+      const h1 = hash(i * 17.3 + 3.1);
+      const h2 = hash(i * 9.7 + 8.4);
+      const tw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.4 + h1 * 1.1) + i * 2.13), 7);
+      if (tw < 0.02) continue;
+      const px = (h1 - 0.5) * width * 0.94;
+      const py = (h2 - 0.5) * h * 0.72;
+      const r = 2.2 + h2 * 2.4;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = clamp01(a * tw * 0.85);
+      ctx.fillStyle = 'rgba(255, 250, 226, 0.95)';
+      ctx.beginPath();
+      ctx.moveTo(px, py - r);
+      ctx.lineTo(px + r * 0.28, py - r * 0.28);
+      ctx.lineTo(px + r, py);
+      ctx.lineTo(px + r * 0.28, py + r * 0.28);
+      ctx.lineTo(px, py + r);
+      ctx.lineTo(px - r * 0.28, py + r * 0.28);
+      ctx.lineTo(px - r, py);
+      ctx.lineTo(px - r * 0.28, py - r * 0.28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   }
 

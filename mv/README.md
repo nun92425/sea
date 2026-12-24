@@ -9,16 +9,16 @@
 - 公式ダンス映像：ゆらぎゆら「月の浮かぶ海」GB
 - 尺：**235.80 秒（フル版・1番〜ラスサビ〜アウトロ）**／144 BPM／16:9
 - 解像度：540p / 720p / 1080p / 1440p / 4K を切り替え可能（既定 1080p）
-- 公開用ビルド：`mv/dist/index.html`（約 9.3 MB・権利条件未確認のサムネイル素材を除外）
-- ローカル完全版：`mv/dist-local/index.html`（約 14 MB・サムネイルめくり／モザイク入り・`.gitignore` 対象）
+- 公開用ビルド：`mv/dist/index.html`（約 10 MB・権利条件未確認のサムネイル素材を除外。クリーンなロゴエンブレムは同梱）
+- ローカル完全版：`mv/dist-local/index.html`（約 13 MB・サムネイルめくり入り・ロゴエンブレム同梱・`.gitignore` 対象）
 
 ---
 
 ## 1. すぐに使う（Chromebook / Chrome）
 
-1. 録画用の完全版 `mv/dist-local/index.html` を Chrome で開く（**単一 HTML・オフライン動作**。Three.js・フォント・GB 動画・ロゴ動画・サムネイルのアトラス／モザイクを内包）
+1. 録画用の完全版 `mv/dist-local/index.html` を Chrome で開く（**単一 HTML・オフライン動作**。Three.js・フォント・GB 動画・ロゴ動画・ロゴエンブレム・サムネイルのアトラスを内包）
    - 完全版が無い／更新する場合は `cd mv && node build.mjs --with-thumbs`（`mv/public/thumbs/` が必要）
-   - 公開用 `mv/dist/index.html` はサムネイル素材を除いたビルド（`cd mv && node build.mjs`）。サムネイルめくり・モザイク以外は同一
+   - 公開用 `mv/dist/index.html` はサムネイル素材を除いたビルド（`cd mv && node build.mjs`）。サムネイルめくりのみ無効で、ロゴエンブレム・歌詞・NOVA・明るい海は同一
 2. HUD の **「音源を選択」** からフル尺の水音アレンジ音源（WAV / MP3）を読み込む（画面へドラッグ＆ドロップでも可）
    - 音源を読み込まない場合は無音・内部クロックでプレビューできます
    - HTML と同じフォルダに `audio/song.wav` または `audio/song.mp3` を置いた場合は自動検出します
@@ -99,8 +99,8 @@ URL パラメータで調整できます。
 | 9 | 2番 Bメロ | 123.125–159.792 | 昼の海 | 明るい青空と海、歌詞 v2-3〜v2-8、**NOVA ウミガメ**が海面を横切る |
 | 10 | 2番 サビ | 159.792–187.708 | 真昼の海 | 金色の光と歌詞 c2-1〜c2-7、**NOVA ラッコ**がぷかぷか浮かぶ |
 | 11 | ブリッジ | 187.708–199.792 | 夕暮れの海 | 夕焼けの空と海、歌詞 b2-1〜b2-4、**NOVA メンダコ**。終盤 195.7 秒〜「この空から遠い青、」付近で**サムネイルがパラパラとめくられ**、画面を覆う |
-| 12 | ラスサビ | 199.792–228.708 | 夜明けの海 | 3 匹の NOVA（メンダコ・ウミガメ・ラッコ）と歌詞 lc-1〜lc-8。サムネイルが**「月の浮かぶ海」ロゴのモザイクアート**へ収束し右側に表示。最終行「月の浮かぶ海へ」でモザイクが中央上部へ移動 |
-| 13 | 最終アウトロ | 228.708–235.80 | 金色の夕暮れ | モザイクを中央上部に残し、クレジット（228.95–233.35 秒）、英語 cursive「Thank you, Yuragi Yura.」（233.65–235.65 秒）、「海へ」（234.167–235.6 秒）、フェードアウト |
+| 12 | ラスサビ | 199.792–228.708 | 夜明けの海 | 3 匹の NOVA（メンダコ・ウミガメ・ラッコ）と歌詞 lc-1〜lc-8。**「月の浮かぶ海」のクリーンなロゴエンブレム**が右側に浮かび、光のスイープと波紋で瞬く。最終行「月の浮かぶ海へ」で中央上部へ移動 |
+| 13 | 最終アウトロ | 228.708–235.80 | 金色の夕暮れ | ロゴエンブレムを中央上部に残し、クレジット（228.95–233.35 秒）、英語 cursive「Thank you, Yuragi Yura.」（233.65–235.65 秒）、「海へ」（234.167–235.6 秒）、フェードアウト |
 
 主なキュー：
 
@@ -110,8 +110,8 @@ URL パラメータで調整できます。
 - 1番「月の浮かぶ海へ」91.46–95.6 秒（GB と重ねて左側に表示）
 - 2番開始 106.17 秒（夜明けの新シーンへ）
 - 2番サビ頭 159.792 秒／ブリッジ 187.708 秒／ラスサビ頭 199.792 秒
-- サムネイルめくり開始 195.7 秒／全面 197.2 秒／モザイクへ収束 199.45–200.35 秒／めくり終了 200.95 秒
-- モザイク表示 199.45–235.8 秒（ラスサビ中は右側、224.45–228.708 秒で中央上部へ移動）
+- サムネイルめくり開始 195.7 秒／全面 197.2 秒／エンブレムへ収束 199.45–200.35 秒／めくり終了 200.95 秒
+- ロゴエンブレム表示 199.45–235.8 秒（ラスサビ中は右側、224.45–228.708 秒で中央上部へ移動）
 - ラスサビ「月の浮かぶ海へ」224.792–228.9 秒（中央下部）
 - クレジット 228.95–233.35 秒／「Thank you, Yuragi Yura.」233.65–235.65 秒／「海へ」234.167–235.6 秒
 - フェードアウト 234.2–235.8 秒
@@ -125,7 +125,8 @@ URL パラメータで調整できます。
 - **ポスト処理**：RenderPass → UnrealBloomPass → OutputPass → ロゴ映像合成 → GB クロマキー合成 → 2D Canvas オーバーレイ合成 → フィルム（グレイン／ビネット／色収差）。明るい海のシーンではブルームを控えめにして白飛びを抑制
 - **ロゴ映像**：6 秒・ループ可能なロゴ WebM（1920×1080）をオープニングに全画面表示。0–6.0 秒で 1 周し、最後の 1.15 秒で海のシーンへクロスフェード
 - **GB 合成**：公式 GB 動画（H.264 1080×1920・31.52 秒）を 720p / 540p VP9 WebM に変換して単一 HTML に埋め込み、緑背景を WebGL シェーダーでクロマキー合成。音声は使用しません。サビ頭から素材の最後まで流し、97.98 秒でフェードアウト
-- **サムネイル**：934 枚のサムネイルを 1 枚のアトラス（`mv/public/thumbs/atlas.webp`・4032×2754・28 列）にまとめ、2D Canvas で 1 枚ずつパラパラめくり描画。ロゴモザイク（`mv/public/thumbs/mosaic.webp`・1920×1080）は事前生成して重ねています。個別画像は埋め込んでいません。**権利条件未確認のため公開ビルドには含めず、ローカル完全版のみに埋め込みます**
+- **サムネイル**：934 枚のサムネイルを 1 枚のアトラス（`mv/public/thumbs/atlas.webp`・4032×2754・28 列）にまとめ、2D Canvas で 1 枚ずつパラパラめくり描画（`drawThumbFlip`）。個別画像は埋め込んでいません。**権利条件未確認のため公開ビルドには含めず、ローカル完全版のみに埋め込みます**
+- **ラスサビのロゴエンブレム**：提供ロゴ画から抜き出したクリーンな「月の浮かぶ海」ロゴ（`mv/public/logo/finale_emblem.webp`・1920×704）を2D Canvasで描画（`drawFinaleOverlay`）。懐かしいサムネイルモザイクは廃止し、右側→中央上部へ移動しながら光のスイープ・淡い波紋・瞬きで演出。**公開ビルド・完全版の両方に同梱**
 - **テロップ**：2D Canvas に描画したテクスチャを ShaderPass で合成するため、`canvas.captureStream` の録画にもそのまま写ります
 - **フォント**：Shippori Mincho（Regular / SemiBold）と Great Vibes をサブセット WOFF2 として埋め込み（OFL 1.1）
 - **録画**：`canvas.captureStream(30)` + Web Audio `MediaStreamDestination` を `MediaRecorder`（VP9 + Opus WebM）に渡します。ビットレートは 540p: 4 Mbps / 720p: 6 Mbps / 1080p: 11 Mbps / 1440p: 20 Mbps / 4K: 42 Mbps
@@ -145,7 +146,7 @@ __mv.duration;                 // 総尺（既定 235.8 秒）
 __mv.scene;                    // 現在のシーン（ocean / deepSea / brightSea）
 __mv.audioEngine.hasAudio;     // 音源読み込み状態
 __mv.audioEngine.duration;     // 音源の長さ（offset 差引後）
-__mv.thumbsReady;              // サムネイルアトラス／モザイク読込待ち
+__mv.thumbsReady;              // サムネイルアトラス／ロゴエンブレム読込待ち
 __mv.logoReadyPromise;         // ロゴ動画メタデータ読込待ち
 __mv.gbReadyPromise;           // GB 動画メタデータ読込待ち
 __mv.gbAlphaAt(70);            // GB 映像の合成不透明度
@@ -156,20 +157,20 @@ __mv.overlay;                  // オーバーレイ描画オブジェクト
 
 ```text
 mv/
-  dist/index.html              # 公開用ビルド（約 9.3 MB・サムネイル素材は除外）
-  dist-local/index.html        # ローカル録画用完全版（約 14 MB・.gitignore 対象）
+  dist/index.html              # 公開用ビルド（約 10 MB・サムネイル素材は除外）
+  dist-local/index.html        # ローカル録画用完全版（約 13 MB・.gitignore 対象）
   index.html                   # 開発用 HTML テンプレート（HUD / CSS）
   build.mjs                    # 単一 HTML ビルド（既定=公開用 / --with-thumbs=ローカル完全版）
   dev.mjs                      # 開発サーバー
   src/
     main.js                    # タイムライン制御・シーン切替・ポスト処理・HUD・録画
-    timeline.js                # フル版タイムライン（13 セクション・歌詞 50 キュー・波紋 121 件・NOVA・サムネイル/モザイク）
+    timeline.js                # フル版タイムライン（13 セクション・歌詞 50 キュー・波紋 121 件・NOVA・サムネイルめくり／ロゴエンブレム）
     midiData.js                # フル MIDI 解析結果（460 音符、BPM 144、MIDI_END 235.3752 秒）
-    overlay.js                 # テロップ・トランジション・サムネイルめくり・モザイク描画（2D Canvas → ShaderPass）
+    overlay.js                 # テロップ・トランジション・サムネイルめくり・ロゴエンブレム描画（2D Canvas → ShaderPass）
     audio.js                   # 音源読み込み・オフセット同期・Web Audio キャプチャ
     recorder.js                # MediaRecorder 録画
-    generatedAssets.js         # フォント CSS + GB WebM + ロゴ WebM（自動生成・公開用・サムネイルなし）
-    generatedAssets.local.js   # ローカル完全版用（サムネイル含む・.gitignore 対象）
+    generatedAssets.js         # フォント CSS + GB WebM + ロゴ WebM + ロゴエンブレム（自動生成・公開用・サムネイルアトラスなし）
+    generatedAssets.local.js   # ローカル完全版用（サムネイルアトラス含む・.gitignore 対象）
     scenes/
       ocean.js                 # 1番: 水面・月・波紋・クジラのブリーチング
       deepSea.js               # 1番: 深海・クラゲ・マリンスノー・光条・クジラの影
@@ -179,15 +180,14 @@ mv/
   public/
     fonts/                     # サブセット WOFF2 + OFL ライセンス全文
     gb/                        # 公式 GB 動画の 720p / 540p WebM（音声なし）
-    logo/                      # ロゴ動画 6 秒 WebM（1920×1080・ループ可能）
+    logo/                      # ロゴ動画 6 秒 WebM（1920×1080）＋ラスサビ用ロゴエンブレム WebP
     thumbs/                    # ローカル保持のみ・.gitignore 対象（権利条件確認待ち）
       atlas.webp               # サムネイル 934 枚のアトラス（4032×2754・28 列）
-      mosaic.webp              # 「月の浮かぶ海」ロゴのモザイクアート（1920×1080）
-      meta.json                # 枚数・タイル配置・モザイク割り当て
+      meta.json                # 枚数・タイル配置・動画ID
   tools/
     parse_midi.py              # フル MIDI → src/midiData.js
-    build_thumb_atlas.py       # サムネイル素材 → atlas.webp / mosaic.webp / meta.json
-    embed_assets.mjs           # フォント・GB 動画・ロゴ動画（--with-thumbs でサムネイル）→ generatedAssets*.js
+    build_thumb_atlas.py       # サムネイル素材 → atlas.webp / meta.json（モザイク生成は廃止）
+    embed_assets.mjs           # フォント・GB 動画・ロゴ動画・ロゴエンブレム（--with-thumbs でアトラス）→ generatedAssets*.js
     bench_offline_render.mjs   # オフラインレンダー実測用
   preview/                     # 静止画プレビュー＋ YouTube 用サムネイル
   assets/LICENSES.md           # 外部素材の出典・ライセンス・AI 非使用確認
@@ -195,7 +195,7 @@ mv/
 
 ## 8. プレビュー画像
 
-`preview/` には 1 番版の静止画（`01-title.jpg` 〜 `10-chorus2.jpg`）と YouTube 用サムネイル（`thumbnail_1280x720.jpg` / `thumbnail_1920x1080.jpg`）が入っています。フル版の 2 番〜ラスサビは `mv/dist-local/index.html`（完全版）または `mv/dist/index.html`（公開用）を `?t=...&paused=1&clean=1` で開いて確認できます（例：`?t=115` メンダコ、`?t=170` ラッコ、`?t=198.2` サムネイルめくり、`?t=220` モザイク＋ラスサビ、`?t=230.5` クレジット）。サムネイルめくり／モザイクは完全版のみ表示されます。
+`preview/` には 1 番版の静止画（`01-title.jpg` 〜 `10-chorus2.jpg`）と YouTube 用サムネイル（`thumbnail_1280x720.jpg` / `thumbnail_1920x1080.jpg`）が入っています。フル版の 2 番〜ラスサビは `mv/dist-local/index.html`（完全版）または `mv/dist/index.html`（公開用）を `?t=...&paused=1&clean=1` で開いて確認できます（例：`?t=115` メンダコ、`?t=170` ラッコ、`?t=198.2` サムネイルめくり、`?t=220` ロゴエンブレム＋ラスサビ、`?t=230.5` クレジット）。サムネイルめくりは完全版のみ、ロゴエンブレムは公開版・完全版の両方で表示されます。
 
 ## 8-2. 1080p MP4 のオフライン書き出し（任意・約 5〜7 時間）
 
@@ -219,7 +219,7 @@ node mv/tools/export_offline.mjs --out mv/out/export-1080p --mux-only --audio /p
 - **フル尺の水音アレンジ音源は未提供・未同梱**です。音源なしでは無音・内部クロックで動作します。フル音源を HUD から読み込んで同期・尺を確認してください（`?offset=` で先頭無音を調整）
 - **2番〜ラスサビ実装済み**です（全 13 セクション・235.8 秒・1番の演出／ロゴ映像／GB／オフライン計測結果は維持）
 - **2番の歌詞・セクションの行割り当ては MIDI からの推定を含みます**。ブリッジ L9〜L12 は歌詞 PDF の掲載順ではなく MIDI のフル構成に合わせて 2 番サビ後に配置しています。フル音源・完全な歌詞 MIDI が届いたら行割り当てと拍同期を最終確認してください
-- **サムネイル素材は権利者帰属・再配布不可の注意書きがある一時共有素材**です（`MILLION-MOMENTS` の一時共有ブランチ）。そのため派生アセット（`mv/public/thumbs/`）・ローカル完全版（`mv/dist-local/index.html`）・`mv/src/generatedAssets.local.js` は **`.gitignore` でローカル保持のみとし、公開リポジトリには含めていません**。公開版 `mv/dist/index.html` はサムネイルめくり・モザイクのみ無効です（歌詞・NOVA・明るい海の演出は動作）。完全版は `cd mv && node build.mjs --with-thumbs` で再生成できます。公開・提出前に権利者の利用条件を確認してください
+- **サムネイル素材は権利者帰属・再配布不可の注意書きがある一時共有素材**です（`MILLION-MOMENTS` の一時共有ブランチ）。そのため派生アセット（`mv/public/thumbs/`）・ローカル完全版（`mv/dist-local/index.html`）・`mv/src/generatedAssets.local.js` は **`.gitignore` でローカル保持のみとし、公開リポジトリには含めていません**。公開版 `mv/dist/index.html` はサムネイルめくりのみ無効です（ロゴエンブレム・歌詞・NOVA・明るい海の演出は動作）。完全版は `cd mv && node build.mjs --with-thumbs` で再生成できます。公開・提出前に権利者の利用条件を確認してください
 - **NOVA のシルエット**は公式マスコットのメンダコ・ウミガメ・ラッコを SDF シルエットとしてコード描画しています（画像・3D モデルの外部素材は不使用）
 - **ロゴ映像・YouTube サムネイル**は提供素材を使用しています。オープニングにロゴ映像（0–6.0 秒）を表示
 - **Chromebook 実機での録画・性能テストは未実施**です。まず 720p で録画テストし、問題なければ 1080p を試してください
@@ -235,7 +235,8 @@ node mv/tools/export_offline.mjs --out mv/out/export-1080p --mux-only --audio /p
 - 映像・水音：すんすん
 - 公式ダンス映像：ゆらぎゆら「月の浮かぶ海」GB（ミリプロ配布の二次創作素材。音声は不使用、クロマキー合成・トリミング・解像度変換を行っています）
 - ロゴ映像・YouTube サムネイル：すんすん 提供
-- サムネイル素材（モザイク画）：ゆらぎゆら公式チャンネル（@_YuraYuragi）の動画・配信サムネイル 934 枚。映像内クレジット「サムネイル素材：ゆらぎゆら公式チャンネル」を表示
+- サムネイル素材（めくり演出）：ゆらぎゆら公式チャンネル（@_YuraYuragi）の動画・配信サムネイル 934 枚。映像内クレジット「サムネイル素材：ゆらぎゆら公式チャンネル」を表示
+- ラスサビのロゴエンブレム：提供ロゴ画 `サムネtsuki_logo_nightsea_4k_water.png` からロゴ文字を抜き出して生成
 - NOVA：ゆらぎゆら公式マスコット（メンダコ・ウミガメ・ラッコ）のシルエットをコード描画（投稿文にクレジット表記）
 - フォント：Shippori Mincho（The Shippori Mincho Project Authors）、Great Vibes（The Great Vibes Pro Project Authors）— SIL Open Font License 1.1
 - 水音アレンジは、ピノの羽さんによる「水の音」の楽曲再現・表現にインスパイアされて制作しています（概要欄・投稿文に記載）

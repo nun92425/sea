@@ -17,7 +17,7 @@ import {
   logoOverlay,
   transitions,
   thumbSequence,
-  mosaicOverlay,
+  finaleOverlay,
   novaCues,
   getSection,
 } from './timeline.js';
@@ -29,8 +29,8 @@ import {
   FONT_CSS,
   GB_VIDEO_DATA_URL,
   LOGO_VIDEO_DATA_URL,
+  FINALE_EMBLEM_DATA_URL,
   THUMB_ATLAS_DATA_URL,
-  THUMB_MOSAIC_DATA_URL,
   THUMB_META,
 } from './generatedAssets.js';
 import { AudioEngine } from './audio.js';
@@ -134,7 +134,7 @@ function applySceneScale() {
 }
 applySceneScale();
 
-// ---------------------------------------------------------------- thumbnail assets (atlas + logo mosaic)
+// ---------------------------------------------------------------- thumbnail atlas + finale emblem
 function startImageLoad(src) {
   const img = new Image();
   img.decoding = 'async';
@@ -152,10 +152,10 @@ function imageReady(img) {
   });
 }
 const thumbAtlasImage = THUMB_ATLAS_DATA_URL ? startImageLoad(THUMB_ATLAS_DATA_URL) : null;
-const thumbMosaicImage = THUMB_MOSAIC_DATA_URL ? startImageLoad(THUMB_MOSAIC_DATA_URL) : null;
+const finaleEmblemImage = FINALE_EMBLEM_DATA_URL ? startImageLoad(FINALE_EMBLEM_DATA_URL) : null;
 const thumbsReady = Promise.all([
   thumbAtlasImage ? imageReady(thumbAtlasImage) : Promise.resolve(null),
-  thumbMosaicImage ? imageReady(thumbMosaicImage) : Promise.resolve(null),
+  finaleEmblemImage ? imageReady(finaleEmblemImage) : Promise.resolve(null),
 ]);
 
 // ---------------------------------------------------------------- composer
@@ -377,9 +377,9 @@ const overlay = new OverlayRenderer({
   transitions,
   gbOverlay,
   thumbAtlas: thumbAtlasImage && THUMB_META ? { image: thumbAtlasImage, meta: THUMB_META } : null,
-  mosaicImage: thumbMosaicImage,
+  emblemImage: finaleEmblemImage,
   thumbSequence,
-  mosaicOverlay,
+  finaleOverlay,
 });
 overlay.resize(resW, resH);
 const overlayPass = new ShaderPass(OverlayShader);
