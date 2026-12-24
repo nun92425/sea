@@ -5,3 +5,4 @@ node_modules/
 # ローカル録画用の完全版ビルド（権利上公開しないサムネイル素材を内包）
 dist-local/
 src/generatedAssets.local.js
+out/

@@ -447,6 +447,7 @@ const audioOffset = parseFloat(params.get('offset') || '') || 0;
 const audioEngine = new AudioEngine();
 audioEngine.offset = audioOffset;
 let totalDuration = Number.isFinite(fixedDuration) && fixedDuration > 0 ? fixedDuration : baseDuration;
+overlay.duration = totalDuration;
 
 function applyDurationFromAudio() {
   if (Number.isFinite(fixedDuration) && fixedDuration > 0) return;

@@ -197,6 +197,23 @@ mv/
 
 `preview/` には 1 番版の静止画（`01-title.jpg` 〜 `10-chorus2.jpg`）と YouTube 用サムネイル（`thumbnail_1280x720.jpg` / `thumbnail_1920x1080.jpg`）が入っています。フル版の 2 番〜ラスサビは `mv/dist-local/index.html`（完全版）または `mv/dist/index.html`（公開用）を `?t=...&paused=1&clean=1` で開いて確認できます（例：`?t=115` メンダコ、`?t=170` ラッコ、`?t=198.2` サムネイルめくり、`?t=220` モザイク＋ラスサビ、`?t=230.5` クレジット）。サムネイルめくり／モザイクは完全版のみ表示されます。
 
+## 8-2. 1080p MP4 のオフライン書き出し（任意・約 5〜7 時間）
+
+Chromebook の実時間録画とは別に、ヘッドレス Chromium + ffmpeg で 1 フレームずつ描画して MP4 を書き出せます。
+詳細な手順・Copilot CLI への丸投げ用プロンプトはルートの **`書き出し手順.md`** を参照してください。
+
+```bash
+cd /workspaces/sea
+# 既定の対象はローカル完全版 mv/dist-local/index.html（サムネイル演出入り）
+node mv/tools/export_offline.mjs --res 1080 --out mv/out/export-1080p
+# 音声を後から足す場合
+node mv/tools/export_offline.mjs --out mv/out/export-1080p --mux-only --audio /path/to/full_audio.wav --offset 0
+```
+
+- 出力：`mv/out/export-1080p/final_silent.mp4`（音声付きなら `final.mp4`）。`mv/out/` は `.gitignore` 対象
+- チャンク分割（10 秒 × 24）＋再開対応。途中で止まっても同じコマンドで続きから再開
+- 所要時間の目安：1080p で約 5〜7 時間（2 vCPU / SwiftShader 環境）
+
 ## 9. 現状・注意点（2026-12-24 時点）
 
 - **フル尺の水音アレンジ音源は未提供・未同梱**です。音源なしでは無音・内部クロックで動作します。フル音源を HUD から読み込んで同期・尺を確認してください（`?offset=` で先頭無音を調整）
