@@ -12,6 +12,7 @@ const fragmentShader = /* glsl */ `
   uniform float uType;
   uniform vec3 uColor;
   uniform vec3 uBellyColor;
+  uniform vec3 uAccentColor;
   uniform vec3 uRimColor;
 
   varying vec2 vUv;
@@ -153,22 +154,52 @@ const fragmentShader = /* glsl */ `
     float light = smoothstep(-0.25, 0.8, p.y) * 0.55 + 0.25;
 
     vec3 col = uColor;
-    col = mix(col, uBellyColor, smoothstep(0.15, -0.55, p.y) * 0.34);
-    col += uColor * 0.18 * smoothstep(-0.35, 0.8, p.y);
-    col += uRimColor * rim * (0.35 + light * 0.75);
+    col = mix(col, uBellyColor, smoothstep(0.18, -0.62, p.y) * 0.48);
+    col += uAccentColor * 0.10 * smoothstep(-0.25, 0.85, p.y);
+    col += uColor * 0.16 * smoothstep(-0.35, 0.8, p.y);
+    col += uRimColor * rim * (0.35 + light * 0.74);
+
+    // 種類ごとの色味（シルエットを保ちながらアクセントを追加）
+    if (uType < 0.5) {
+      // メンダコ: 耳ヒレ・足先をアクセントカラーに、頬に淡い色
+      float finTint = smoothstep(0.24, 0.42, abs(p.x)) * smoothstep(0.24, 0.42, p.y);
+      float tipTint = smoothstep(-0.22, -0.46, p.y);
+      col = mix(col, uAccentColor, finTint * 0.46);
+      col = mix(col, uAccentColor, tipTint * 0.52);
+      float cheek = smoothstep(0.125, 0.02, length(vec2(abs(p.x) - 0.265, p.y + 0.015)));
+      col = mix(col, uAccentColor, cheek * 0.42);
+    } else if (uType < 1.5) {
+      // ウミガメ: 甲羅は深い青緑、頭・ヒレは明るい翡翠色
+      float shellFill = smoothstep(0.03, -0.06, shellD);
+      col = mix(col, uBellyColor, (1.0 - shellFill) * 0.50);
+      col = mix(col, mix(uColor, uBellyColor, 0.32), shellFill * 0.56);
+    } else {
+      // ラッコ: マズルとお腹を明るく、耳にアクセントカラー
+      vec2 op = rot(p, -0.035);
+      float muzzle = smoothstep(0.19, 0.05, length((op - vec2(-0.585, -0.045)) * vec2(0.85, 1.12)));
+      col = mix(col, uBellyColor, muzzle * 0.58);
+      float bellyTint = smoothstep(0.30, 0.0, length((op - vec2(0.02, -0.08)) * vec2(0.62, 1.25)));
+      col = mix(col, uBellyColor, bellyTint * 0.24);
+      float earL = smoothstep(0.078, 0.020, length(op - vec2(-0.535, 0.275)));
+      float earR = smoothstep(0.074, 0.020, length(op - vec2(-0.315, 0.285)));
+      col = mix(col, uAccentColor, max(earL, earR) * 0.46);
+    }
 
     // 目（シルエット内の小さな光）
     float eye = smoothstep(0.045, 0.020, eyeD);
     col = mix(col, uRimColor * 1.15 + vec3(0.08), eye * 0.92);
 
-    // ウミガメの甲羅模様
+    // ウミガメの甲羅模様（アクセントカラーで色づけ）
     if (uType > 0.5 && uType < 1.5) {
       float insideShell = smoothstep(0.0, -0.10, shellD);
       float rimLine = smoothstep(0.055, 0.0, abs(shellD + 0.10));
-      col += uRimColor * rimLine * 0.14 * insideShell;
+      col = mix(col, uAccentColor, rimLine * insideShell * 0.42);
       vec2 sp = p - vec2(-0.05, 0.0);
       float scute = abs(sin(sp.x * 17.0) * sin(sp.y * 15.0));
-      col += uRimColor * smoothstep(0.78, 1.0, scute) * 0.09 * insideShell;
+      float scuteLine = smoothstep(0.72, 1.0, scute);
+      col = mix(col, mix(uAccentColor, uRimColor, 0.35), scuteLine * insideShell * 0.42);
+      float shellGlow = smoothstep(0.46, 0.0, length(sp * vec2(0.85, 1.05)));
+      col += uAccentColor * shellGlow * insideShell * 0.07;
     }
 
     // ラッコの鼻・貝（胸に抱えたホタテ貝）
@@ -176,7 +207,7 @@ const fragmentShader = /* glsl */ `
       vec2 pp = rot(p, -0.035);
       float noseD = length((pp - vec2(-0.585, -0.060)) * vec2(1.0, 1.35));
       float nose = smoothstep(0.052, 0.026, noseD);
-      col = mix(col, uRimColor * 0.95, nose * 0.85);
+      col = mix(col, mix(uColor * 0.35, vec3(0.05, 0.025, 0.02), 0.55), nose * 0.88);
 
       vec2 sp = pp - vec2(0.055, 0.135);
       float shellR = length(sp);
@@ -184,9 +215,10 @@ const fragmentShader = /* glsl */ `
       if (shellMask > 0.001) {
         float ang = atan(sp.x, sp.y - 0.015);
         float fan = smoothstep(0.55, 0.92, abs(cos(ang * 7.0)));
-        vec3 shellCol = mix(uRimColor * 0.96, uBellyColor, 0.22);
-        shellCol = mix(shellCol, uColor * 0.9, fan * 0.45);
-        col = mix(col, shellCol, shellMask * 0.92);
+        vec3 shellCol = mix(uAccentColor, uBellyColor, 0.24);
+        shellCol = mix(shellCol, uColor * 0.85, fan * 0.34);
+        shellCol += uRimColor * fan * 0.08;
+        col = mix(col, shellCol, shellMask * 0.95);
       }
     }
 
@@ -201,6 +233,7 @@ const fragmentShader = /* glsl */ `
 export function createNovaSilhouette(type = 'mendako', {
   color = 0x073044,
   belly = 0x0d4a5c,
+  accent = 0xff9fb8,
   rimColor = 0xfff2c8,
   opacity = 0,
 } = {}) {
@@ -210,6 +243,7 @@ export function createNovaSilhouette(type = 'mendako', {
     uType: { value: TYPE_CODE[type] ?? 0 },
     uColor: { value: new THREE.Color(color) },
     uBellyColor: { value: new THREE.Color(belly) },
+    uAccentColor: { value: new THREE.Color(accent) },
     uRimColor: { value: new THREE.Color(rimColor) },
   };
   const material = new THREE.ShaderMaterial({

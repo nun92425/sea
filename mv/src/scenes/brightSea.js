@@ -499,13 +499,14 @@ export class BrightSeaScene {
 
     // NOVA シルエット（キューごとに1メッシュ）
     const paletteByType = {
-      mendako: [0x073044, 0x0d4a5c],
-      turtle: [0x06383c, 0x0c5152],
-      otter: [0x082f3c, 0x0f4a56],
+      // 夜色のシルエットに、種類ごとの差し色を加える
+      mendako: { color: 0x2a2c78, belly: 0x6c4da6, accent: 0xff8fb2, rimColor: 0xffe7c6 },
+      turtle:  { color: 0x155e5b, belly: 0x2f917c, accent: 0xffd27a, rimColor: 0xfff0c8 },
+      otter:   { color: 0x573128, belly: 0xd9a97c, accent: 0xffa88c, rimColor: 0xfff0cc },
     };
     this.nova = novaCues.map((cue, i) => {
-      const [color, belly] = paletteByType[cue.type] || paletteByType.mendako;
-      const mesh = createNovaSilhouette(cue.type, { color, belly, rimColor: 0xfff1c4, opacity: 0 });
+      const pal = paletteByType[cue.type] || paletteByType.mendako;
+      const mesh = createNovaSilhouette(cue.type, { ...pal, opacity: 0 });
       this.scene.add(mesh);
       return { cue, mesh, index: i };
     });
